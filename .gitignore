@@ -1,0 +1,7 @@
+site/
+__pycache__/
+.venv/
+.env
+
+# Scratch work
+.local/
