@@ -149,7 +149,12 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    hor = hor_params(args.region) if not (args.role and args.bucket and args.image_uri) else {}
+    # The SDK's client-side role check (iam:SimulatePrincipalPolicy) wrongly fails the HorTraining role: it wants
+    # ec2 VPC actions the job doesn't use (no VPC) and cloudwatch:PutMetricData without the role's namespace
+    # condition, and raises RoleValidationError. The role is defined and checked in ../infra, so skip it.
+    # SAGEMAKER_VALIDATE_ROLE=true in the environment turns the check back on.
+    os.environ.setdefault("SAGEMAKER_VALIDATE_ROLE", "false")
+    hor = hor_params(args.region)
     args.role = args.role or hor.get("training-role-arn")
     args.bucket = args.bucket or hor.get("bucket")
     if not args.image_uri and args.image_tag and hor.get("ecr-repo-uri"):
@@ -221,6 +226,9 @@ def main() -> None:
         environment["NUM_WORKERS"] = str(args.num_workers)
     if args.hf_token:
         environment["HF_TOKEN"] = args.hf_token
+    elif hor.get("hf-token-secret-arn"):
+        # The job reads the token from Secrets Manager (train.sh), so it never appears in the job's description.
+        environment["HF_TOKEN_SECRET_ARN"] = hor["hf-token-secret-arn"]
 
     # Checkpoints are synced to S3 continuously; relaunch with the same --job-name to resume.
     checkpoint_config = CheckpointConfig(

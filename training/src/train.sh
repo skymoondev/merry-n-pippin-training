@@ -70,8 +70,21 @@ export FI_PROVIDER=efa FI_EFA_USE_DEVICE_RDMA=1 FI_EFA_FORK_SAFE=1 NCCL_DEBUG=${
 export NCCL_SOCKET_IFNAME=${NCCL_SOCKET_IFNAME:-^lo,docker0}
 
 # ---------------------------------------------------------------------------
-# 2. Hugging Face token: plain HF_TOKEN env var, set by the launcher (--hf-token) or the pod spec.
+# 2. Hugging Face token: HF_TOKEN env var (launcher --hf-token), or else read from the Secrets Manager secret
+#    HF_TOKEN_SECRET_ARN (the HorTraining stack's read-only token; the job role may read it). Authenticated
+#    downloads are not rate-limited by IP like anonymous ones. The token is never printed.
 # ---------------------------------------------------------------------------
+if [[ -z "${HF_TOKEN:-}" && -n "${HF_TOKEN_SECRET_ARN:-}" ]]; then
+    if tok=$(aws secretsmanager get-secret-value --region "$(cut -d: -f4 <<<"$HF_TOKEN_SECRET_ARN")" \
+            --secret-id "$HF_TOKEN_SECRET_ARN" --query SecretString --output text 2>/dev/null) \
+        && [[ "$tok" == hf_* ]]; then
+        export HF_TOKEN="$tok"
+        echo "HF_TOKEN read from Secrets Manager"
+    else
+        echo "WARNING: could not read a Hugging Face token (hf_...) from HF_TOKEN_SECRET_ARN; downloading anonymously"
+    fi
+    unset tok
+fi
 [[ -n "${HF_TOKEN:-}" ]] && echo "HF_TOKEN set (len ${#HF_TOKEN})" || echo "HF_TOKEN not set (fine for ACT; GR00T/pi0.5 need it)"
 
 # ---------------------------------------------------------------------------

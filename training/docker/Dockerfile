@@ -71,6 +71,11 @@ RUN pip install -c /tmp/constraints.txt \
     && pip uninstall -y torchcodec flash-attn flash_attn 2>/dev/null || true \
     && rm -f /tmp/constraints.txt
 
+# pyzmq + msgpack: serve_policy.py (the GR00T-protocol policy server for the sim and real-robot evals) runs from
+# this same image, so a checkpoint is served with the LeRobot it was trained with. Own layer, after the big one,
+# so adding it kept the LeRobot layer's build cache.
+RUN pip install pyzmq msgpack
+
 RUN mkdir -p /opt/ml/cache /opt/ml/checkpoints /opt/ml/model /opt/ml/code
 COPY src/ /opt/ml/code/
 RUN chmod +x /opt/ml/code/train.sh
@@ -84,6 +89,7 @@ RUN python -c "import torch, torchvision, lerobot, av; print('torch', torch.__ve
     && lerobot-train --help > /dev/null 2>&1 \
     && python -c "import mlflow, sagemaker_mlflow, pynvml; from importlib.metadata import entry_points as e; assert any(p.name=='arn' for p in e(group='mlflow.tracking_store')), 'sagemaker-mlflow arn store missing'; print('mlflow', mlflow.__version__)" \
     && python -c "import lerobot.scripts.lerobot_train as t; assert hasattr(t, 'WandBLogger')" \
+    && python -c "import zmq, msgpack" \
     && test -f /opt/amazon/ofi-nccl/lib/libnccl-net.so \
     && /opt/amazon/efa/bin/fi_info --version \
     && command -v pip3 >/dev/null \
