@@ -48,7 +48,9 @@ tracked in MLflow and checkpoints go to S3. Sim, data recording and policy eval 
   - the run details (job, recipe, dataset revision, image tag, code version, MLflow run id);
   - what's next.
 
-  No account ids, ARNs or bucket names on the page.
+  No account ids, ARNs or bucket names on the page. Also file it as a page in the Notion Diary, dated the day
+  of the run, with Type Result and the code versions in Commits. Put a text summary of the key figures first,
+  then the page's HTML uploaded and embedded, then the run details.
 - **Scripts are idempotent.** Any setup or launch script must be safe to re-run.
 - **Scratch work goes in `.local/`**, which is gitignored.
 
