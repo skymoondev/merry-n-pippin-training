@@ -40,6 +40,15 @@ tracked in MLflow and checkpoints go to S3. Sim, data recording and policy eval 
 - **Every training run is tracked.** Log it to MLflow with its config, dataset id and code version. Store
   the checkpoint in S3 under the run. A run that should be compared later also gets a row in the Notion
   Experiments database.
+- **Present every training run and experiment result as a claude.ai artifact page**, never as a long chat
+  answer or a local image path. The chat reply is a short summary and the link. The page has:
+  - the finding as its title, and the key figures (losses, steps/s, time, billed seconds);
+  - the MLflow curves (training and validation loss, KL, gradient norm);
+  - any eval results, with a frame strip per episode;
+  - the run details (job, recipe, dataset revision, image tag, code version, MLflow run id);
+  - what's next.
+
+  No account ids, ARNs or bucket names on the page.
 - **Scripts are idempotent.** Any setup or launch script must be safe to re-run.
 - **Scratch work goes in `.local/`**, which is gitignored.
 
